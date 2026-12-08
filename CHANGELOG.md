@@ -3,6 +3,22 @@
 What changed in the `ag` plugin, newest first. The steps named in brackets are
 in [PLAN.md](PLAN.md).
 
+## Unreleased
+
+## 1.15.0 - 2026-12-08
+
+Goal runs use Claude Code's own auto-compaction; a comment kit for HTML pages; a changelog rule.
+
+- Goal skills (`goal-prompt`, `-3rdparty`, `-haiku`, `-sonnet`): no longer advise
+  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (30 on a 1M window, 50 on 200k). Runs use Claude Code's
+  own auto-compaction, set by `autoCompactWindow` in `modelSettings`. If the override is
+  set, the goal only reports its value.
+- `rules/CLAUDE.global.md`: every repository keeps a `CHANGELOG.md`, with a line in the
+  same commit as each change users would notice.
+- `scripts/comment-kit.mjs`: adds an id, a comment box and one Copy button to every point of an
+  HTML page (headings, list items, table rows, cards); comments are kept on reload. Rule in
+  `rules/CLAUDE.global.md` ("Previews and reviews"): every HTML page for the user gets it.
+
 ## 1.14.0 - 2026-11-15
 
 Pin which upstream provider serves the OpenRouter builders.

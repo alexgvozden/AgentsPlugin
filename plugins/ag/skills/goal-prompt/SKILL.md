@@ -33,7 +33,7 @@ Input: `$ARGUMENTS` (a plan path, a step range, or a short description). If empt
 
 Checked Oct 11, 2026 (code.claude.com docs: env-vars, context-window, sub-agents, goal); check again if old.
 
-- Every turn re-reads the whole conversation. `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (1 to 100) sets the auto-compaction point, also for subagents; it needs a new session. Claude cannot read its own context use. `<N>`: 30 on a 1M window, 50 on a 200k window; the user's number wins.
+- Every turn re-reads the whole conversation. Claude Code compacts on its own when the context fills its auto-compact window (`autoCompactWindow` in `modelSettings`, a token count); the run sets no compaction percentage. Claude cannot read its own context use.
 - A brief that lists whole documents makes a subagent read them whole (Oct 12, 2026: 150k to 300k tokens before the first edit). Measured Oct 19, 2026 over 31 builders: of their tool output 66% was printing code files in the shell and 12% the Read tool, against 7% test output; a builder taking over after a handoff spent 21 to 50 calls re-learning before its first edit. So a brief is **pointers** (a file and its line range), reading in the shell is refused by a hook, large steps are split before they start, and handoffs come earlier with a note. Raising the compaction point is not a fix: later compaction makes each late call dearer and hides the cause.
 - After a compaction the conversation opens with a summary; the run finds its place again from the plan's status marks and "Where the run stands", `git log --oneline -15` and `git worktree list`, nothing else, and prints the marks (a grep), "Where the run stands" and the log again. The /goal checker sees only the summary of what came before, so a "met when" item that needs evidence printed before it (a step's landing line, a phase's evidence) can never be met after a compaction and every stop is blocked (Nov 15, 2026, a marketing run): every item counts only what is printed after the latest summary.
 
@@ -64,7 +64,7 @@ Checked Oct 11, 2026 (code.claude.com docs: env-vars, context-window, sub-agents
 
 ### 2. See what can be checked here
 
-Without installing anything: project type; test tooling (`package.json` scripts, Playwright, Vitest/Jest, pytest, go/cargo test, Gradle, xcodebuild, Flutter); machine support (OS, simulators; iOS needs macOS); the context window and whether `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is set (read only). See [test-matrix.md](test-matrix.md) for screen sizes.
+Without installing anything: project type; test tooling (`package.json` scripts, Playwright, Vitest/Jest, pytest, go/cargo test, Gradle, xcodebuild, Flutter); machine support (OS, simulators; iOS needs macOS); the context window and the auto-compact window (`autoCompactWindow`, read only). See [test-matrix.md](test-matrix.md) for screen sizes.
 
 ### 3. Ask the user (one round, at most four questions)
 
@@ -137,6 +137,6 @@ Rules: never skip or reorder phases; never add scope; never delete or weaken tes
 - The runner in one fenced block starting with `/goal `, with its character count; below it the phases with their marks and "Paste it once. At a sign-off or a step only you can do it asks you here and waits; it ends only when all is done, you answer pause or decline the question, or a step is blocked. After that, or in a new session, paste the same goal again and it continues from the first step not done."
 - One line each: the testing level chosen, what is not checked and why, and limits that will stop the run.
 - One line: fable planning on or off for this project (`/ag:fable-planning on|off` changes it for the next goal made).
-- **Context setting:** if `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is set, say its value; if not, give `{ "env": { "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "<N>" } }` for `.claude/settings.local.json` or `~/.claude/settings.json`, say it needs a new session, and write it only if the user says yes.
+- **Context setting:** none; Claude Code's own auto-compaction is used. Never suggest `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. If it is set, say its value: it compacts at that share of the auto-compact window.
 
 Do not start implementing the plan. This skill only marks the plan, writes its run section, sets up the run folder and writes the runner.

@@ -20,6 +20,15 @@ Set by Alex on 10 November 2026: "most things please do HTML reports instead of 
 - Markdown stays for files the repository or tools read: plans, docs, briefs, READMEs, CHANGELOGs, release notes, memory and notes for agents.
 - When a script writes a report, have it write the HTML. It may also write a `.md` or `.json` copy if another tool needs one.
 
+## Changelog
+
+Set by Alex on 6 December 2026: "please always keep CHANGELOG.md for each repository".
+
+- Every repository keeps a `CHANGELOG.md` at its root, in the Keep a Changelog style: an `## [Unreleased]` section on top, then one section per version with its date, under Added, Changed, Removed and Fixed.
+- A change that users would notice gets its line in the same commit as the change, under Unreleased. A release moves those lines under the new version.
+- A repository without a CHANGELOG.md gets one the next time you work on it, drawn from its git history and tags.
+- In a public repository the changelog holds no personal details, the same as every other committed file.
+
 ## Previews and reviews
 
 Set by Alex on 14 November 2026: "always for any preview and review that involves images or HTML open the images on PC or HTML in browser so I can review … easy is to always provide review HTML that I can reive and provide answer in chat".
@@ -29,3 +38,4 @@ Set by Alex on 14 November 2026: "always for any preview and review that involve
 - A single HTML file to look at (a report, a mockup page) is opened directly: `Start-Process <file>` on Windows, `open` on macOS, `xdg-open` on Linux.
 - Frontend work too, in any chat or run, not only designs: after building or changing a page or screen, take screenshots of it (the widths the project uses, or 1440 and 390) before asking Alex to review it, and put them with the running app's URL on one review page. Never ask "please check the page" with only a URL or file paths.
 - A subagent that takes screenshots reports their paths; the main thread makes the page and asks.
+- **Comments on every HTML page** (set by Alex on 7 December 2026: "every HTML presented has comments box and copy so I can inline in page add comments below each point and than share here, with id for each point"). Every HTML page made for Alex to read (reports, overviews, proposals, research, mockup pages) gives each point an id (`4.1`, `4.1b`), a comment box under it, and one Copy button that collects the filled ones as `<id>: comment` lines for pasting into the chat. Add it as the page's last step: `node C:/Users/User/Code/AgentsPlugin/plugins/ag/scripts/comment-kit.mjs <page.html> [--header "Plan: <path>"]`, or `injectCommentKit(html, {header, key})` from that file in a build script. Running it twice is safe. A page with its own answer bar marks it `data-cmt-bar` (the kit fills `data-cmt-count` and adds `window.CMT_EXTRA()` lines before the comments); parts that are not points get `data-nocomment`. Read pasted lines by id, the same as answer lines.
