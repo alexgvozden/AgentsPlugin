@@ -445,13 +445,13 @@ ${plan.top.map((n) => nodeHtml(n, plan, 0, many)).join('\n')}
 <footer class="end">Made ${esc(generated)} from ${esc(path.basename(plan.file))} · ag plan page · the plan file is the source; this page is made from it</footer>
 </div></div>
 </main>`
-  const script = `const KEY=${JSON.stringify('ag-plan:' + rel)};const PLANFILE=${JSON.stringify(rel)};
+  const script = `const KEY=${JSON.stringify('ag-plan:' + rel)};const PLANFILE=${JSON.stringify(rel)};window.CMT_HEADER='Plan: '+PLANFILE;
 ${ANSWER_JS}
 function compose(){const out=[];
   for(const e of $$('[data-ref]')){const r=e.dataset.ref;const s=S[r]||{};const t=one(s.t);
     if(e.dataset.kind==='c'){if(t)out.push(r+': '+t)}
     else if(s.v||t)out.push(r+(s.v?' '+s.v:'')+(t?': '+t:''))}
-  return out.length?['Plan: '+PLANFILE,...out].join('\\n'):''}
+  return out.join('\\n')}
 const FK=KEY+':open';let FO={};try{FO=JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){}
 const saveFolds=()=>{try{localStorage.setItem(FK,JSON.stringify(FO))}catch(e){}};
 const folds=$$('details.fold');

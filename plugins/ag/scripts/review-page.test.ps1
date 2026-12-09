@@ -53,6 +53,19 @@ try {
     Assert ($h.Contains('Copy answer') -and $h.Contains('name="viewport"')) 'answer bar; reads on a phone'
     Assert ($r.Out -match [regex]::Escape("review: $out1") -and $r.Out -match '1\. Hub & jobs, 1440' -and $r.Out -match '2\. company-390.png') 'prints the path and numbered items' $r.Out
     Assert ($r.Out -match 'not opened') '-NoOpen opens nothing' $r.Out
+    $count = { param($s, $p) ([regex]::Matches($s, $p)).Count }
+    Assert ((& $count $h 'data-cmt-bar') -eq 1 -and (& $count $h 'id="copy"[^>]*data-cmt-copy') -eq 1 -and $h.Contains('window.CMT_EXTRA = answerLines')) 'the dock is the one bar for the comment kit; Copy answer is its button'
+
+    # With the comment kit added (twice: safe), the page keeps one bar: the kit uses the dock.
+    $kit = Join-Path $PSScriptRoot 'comment-kit.mjs'
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        $ErrorActionPreference = 'Continue'
+        & node $kit $out1 2>&1 | Out-Null; & node $kit $out1 2>&1 | Out-Null
+        $ErrorActionPreference = 'Stop'
+        $k = Read-Text $out1
+        $at = $k.IndexOf('<!-- comment-kit -->')
+        Assert ((& $count $k '<!-- comment-kit -->') -eq 1 -and $at -gt $k.IndexOf('window.CMT_EXTRA = answerLines') -and (& $count $k.Substring(0, $at) 'data-cmt-bar') -eq 1) 'comment kit: added once, after the page script; the page has one marked bar'
+    } else { Write-Host 'SKIP comment kit (no node)' }
 
     # Old-style spec with look, a URL, an HTML page and questions; -Link makes relative links.
     $spec = Join-Path $root 'spec.json'

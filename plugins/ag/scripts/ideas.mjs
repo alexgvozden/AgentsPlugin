@@ -428,21 +428,29 @@ footer.end{padding:10px 0 28px;font-size:13px;color:var(--soft)}
 `
 
 // The answer bar's script: collects lines from [data-line] controls, keeps them in localStorage,
-// and copies them. Each page supplies compose(), which turns the state into lines.
+// and copies them. Each page supplies compose(), which turns the state into lines, and may set
+// window.CMT_HEADER (a first line, such as "Plan: <file>"). The dock is the page's one bar: with
+// the comment kit on the page, compose() is its CMT_EXTRA, the preview adds the kit's comment
+// lines, and the kit's click handler does the copy.
 export const ANSWER_JS = `
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const one=(t)=>String(t||'').trim().replace(/\\s*\\n+\\s*/g,' / ');
+if(window.CMT_HEADER==null)window.CMT_HEADER='';
+window.CMT_EXTRA=()=>compose();
+function full(){const own=compose();const c=window.CMT?window.CMT.lines():[];if(!own&&!c.length)return '';
+  return [window.CMT_HEADER,own,...c].filter(Boolean).join('\\n')}
 function paint(){
   for(const b of $$('[data-pick]')){const k=b.dataset.pick;b.setAttribute('aria-pressed',String((S[k]||{}).v===b.dataset.v))}
   for(const t of $$('[data-note]')){if(document.activeElement!==t)t.value=(S[t.dataset.note]||{}).t||''}
-  const text=compose();const pre=$('#out');pre.textContent=text||'Nothing answered yet. Pick or write on the page; your lines show here.';pre.classList.toggle('empty',!text);
+  const text=full();const pre=$('#out');pre.textContent=text||'Nothing answered yet. Pick or write on the page; your lines show here.';pre.classList.toggle('empty',!text);
 }
+document.addEventListener('cmt:change',()=>paint());
 document.addEventListener('click',(e)=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick;S[k]=S[k]||{};S[k].v=S[k].v===b.dataset.v?null:b.dataset.v;save();paint()});
 document.addEventListener('input',(e)=>{const t=e.target.closest('[data-note]');if(!t)return;const k=t.dataset.note;S[k]=S[k]||{};S[k].t=t.value;save();paint()});
 const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
-$('#copy').addEventListener('click',async()=>{const text=compose();if(!text){toast('Nothing answered yet');return}
+$('#copy').addEventListener('click',async()=>{if(window.CMT)return;const text=full();if(!text){toast('Nothing answered yet');return}
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(e2){}t.remove()}
   const b=$('#copy');b.textContent=ok?'Copied ✓':'Select and copy';b.classList.toggle('done',ok);toast(ok?'Copied. Paste it in the chat.':'Copy blocked: select the text and copy it.');
   setTimeout(()=>{b.textContent='Copy answer';b.classList.remove('done')},2200)});
@@ -460,7 +468,7 @@ export const page = ({ title, body, script, lang = 'en-GB', generator = 'ag idea
 </head>
 <body>
 ${body}
-<div class="dock"><div class="wrap"><pre id="out" class="empty"></pre><button class="pill" id="clear" type="button">Clear</button><button class="copybtn" id="copy" type="button">Copy answer</button></div></div>
+<div class="dock" data-cmt-bar><div class="wrap"><pre id="out" class="empty"></pre><button class="pill" id="clear" type="button">Clear</button><button class="copybtn" id="copy" type="button" data-cmt-copy>Copy answer</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (()=>{
@@ -635,7 +643,7 @@ export function renderResearch(r, idea, project, generated = today()) {
 <div class="verdict ${esc(v.call)}"><div><span class="st ${esc(v.call)}">${esc(CALL_LABEL[v.call] || v.call || '?')}</span> <span class="sub">confidence ${esc(v.confidence || '?')}</span></div>${v.why ? `<p>${md(v.why)}</p>` : ''}</div>
 ${list(r.summary).length ? `<ul class="summary">${list(r.summary).map((l) => `<li>${md(l)}</li>`).join('')}</ul>` : ''}
 <p class="howto">Every number and claim links to its source at the end ([1], [2] …). Make your call under <a href="#decide">Decide</a>, answer the open questions, then <b>Copy answer</b> and paste the lines into the chat.</p></div>
-${sections.map((s) => `<section class="card sec" id="${s.id}"><div class="in"><h2>${esc(s.title)}</h2>${s.html}</div></section>`).join('\n')}
+${sections.map((s) => `<section class="card sec" id="${s.id}"><div class="in"><h2 data-cid="${s.id}">${esc(s.title)}</h2>${s.html}</div></section>`).join('\n')}
 <section class="card sec" id="decide"><div class="in"><h2>Decide</h2><p class="sub">The research says <b>${esc(CALL_LABEL[v.call] || v.call || '?')}</b>. What is your call?${idea.decision ? ` Last recorded: <b>${esc(CALL_LABEL[idea.decision.call] || idea.decision.call)}</b> (${esc(idea.decision.date || '')}).` : ''}</p></div>
 <div class="ans">${CALLS.map((c) => `<button class="choice" type="button" data-pick="decision" data-v="${c}">${esc(CALL_LABEL[c])}${c === v.call ? '<span class="rec">Research says</span>' : ''}</button>`).join('')}<textarea data-note="decision" placeholder="Why, or what to change"></textarea></div>
 ${rqs.map((q) => `<div class="qrow" data-rq="${esc(q.id)}"><div class="qt">${esc(q.id)}. ${md(q.q)}</div>${q.why ? `<div class="why">${md(q.why)}</div>` : ''}${answered.has(q.id) ? `<div class="answered"><b>Answered ${esc(answered.get(q.id).date || '')}:</b> ${md(answered.get(q.id).text)}</div>` : ''}<div class="ans"><input type="text" data-note="${esc(q.id)}" placeholder="Your answer"></div></div>`).join('')}

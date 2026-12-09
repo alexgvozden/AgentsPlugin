@@ -209,7 +209,7 @@ footer.end{padding:10px 0 28px;font-size:13px;color:var(--soft)}
 <body>
 <div class="bar"><div class="wrap"><div class="t" id="barTitle"></div><nav class="pills" id="pills" aria-label="Items"></nav><span class="count" id="count"></span></div></div>
 <main class="wrap" id="main"></main>
-<div class="dock"><div class="wrap"><pre id="answer" class="empty"></pre><span class="hint">or type your own in the chat</span><button class="copybtn" id="copy">Copy answer</button></div></div>
+<div class="dock" data-cmt-bar><div class="wrap"><pre id="answer" class="empty"></pre><span class="hint">or type your own in the chat</span><button class="copybtn" id="copy" data-cmt-copy>Copy answer</button></div></div>
 <div class="wrap"><footer class="end" id="foot"></footer></div>
 <div class="lb fit" id="lb" role="dialog" aria-modal="true" aria-label="Image viewer">
   <div class="lb-top"><span class="cap" id="lbCap"></span>
@@ -378,22 +378,32 @@ function paint() {
   compose();
 }
 
-function compose() {
+// The answer lines ("1 ok", "2: note", "3 B"). With the comment kit on the page they come
+// first in its copy (window.CMT_EXTRA), then the comment lines; the dock is the one bar.
+function answerLines() {
   const lines = [];
-  let done = 0;
   for (const e of answerable) {
     const a = S[e.n] || {}; const note = (a.note || '').trim();
     if (!a.v && !note) continue;
-    done++;
     if (a.v === 'ok') lines.push(`${e.n} ok${note ? ': ' + note : ''}`);
     else if (a.v === 'change' || !a.v) lines.push(`${e.n}: ${note || 'needs a change'}`);
     else lines.push(`${e.n} ${a.v}${note ? ': ' + note : ''}`);
   }
+  return lines;
+}
+window.CMT_EXTRA = answerLines;
+if (window.CMT_HEADER == null) window.CMT_HEADER = '';
+document.addEventListener('cmt:change', () => compose());
+
+function compose() {
+  const lines = answerLines();
+  const comments = window.CMT ? window.CMT.lines() : [];
+  const all = lines.concat(comments);
   const pre = $('#answer');
-  pre.textContent = lines.length ? lines.join('\n') : 'Your answers collect here. Click ✓ or ✎ on each item, or pick an option.';
-  pre.classList.toggle('empty', !lines.length);
-  $('#count').textContent = `${done} of ${answerable.length} answered`;
-  return lines.join('\n');
+  pre.textContent = all.length ? all.join('\n') : 'Your answers collect here. Click ✓ or ✎ on each item, or pick an option.';
+  pre.classList.toggle('empty', !all.length);
+  $('#count').textContent = `${lines.length} of ${answerable.length} answered` + (comments.length ? ` · ${comments.length} comment${comments.length === 1 ? '' : 's'}` : '');
+  return all.join('\n');
 }
 
 // ---- page ----
@@ -410,11 +420,13 @@ main.append(h('section', { class: 'head' },
   h('p', { class: 'howto', id: 'howto' })));
 
 const pills = $('#pills');
+let infos = 0;
 for (const it of list(D.items)) {
   const kind = it.options ? 'pick' : it.answer === 'none' ? null : 'okchange';
   it.n = kind ? ++n : '';
   const tags = list(it.tags);
-  const head = h('header', {}, kind ? h('span', { class: 'num', text: it.n }) : h('span', { class: 'num info', text: '↗' }), h('div', { style: 'flex:1;min-width:0' }, h('h2', { text: it.title || ('Item ' + it.n) }), tags.length ? h('div', { class: 'tags' }, tags.map((t) => h('span', { class: 'tag', text: t }))) : null));
+  // Items to answer take their note in the answer row; info items get comment ids for the kit.
+  const head = h('header', {}, kind ? h('span', { class: 'num', text: it.n }) : h('span', { class: 'num info', text: '↗' }), h('div', { style: 'flex:1;min-width:0' }, h('h2', { text: it.title || ('Item ' + it.n), 'data-cid': kind ? null : 'info' + (++infos) }), tags.length ? h('div', { class: 'tags' }, tags.map((t) => h('span', { class: 'tag', text: t }))) : null));
   const look = list(it.look).length ? h('div', { class: 'look' }, h('b', { text: 'Look at' }), h('ul', {}, list(it.look).map((l) => h('li', { text: l })))) : null;
   const body = h('div', { class: 'body' },
     it.shots ? screensBlock(it) : null, it.compare ? compareBlock(it) : null, it.options ? optionsBlock(it) : null,
@@ -454,6 +466,7 @@ paint();
 // ---- copy ----
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); };
 $('#copy').addEventListener('click', async () => {
+  if (window.CMT) return; // the comment kit copies answers and comments
   const text = compose();
   if (!text) { toast('Nothing answered yet'); return; }
   let ok = false;

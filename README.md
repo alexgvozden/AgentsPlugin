@@ -833,6 +833,7 @@ Run both before a release:
 claude plugin test plugins/ag          # the band and pane model (hooks/*.test.ts)
 node --test plugins/ag/tests/skills.test.mjs   # the goal skills' runner text
 node --test plugins/ag/tests/ideas.test.mjs    # the ideas script and skills
+node --test plugins/ag/tests/comment-kit.test.mjs   # one copy bar per page (headless Chrome or Edge; skipped without)
 ```
 
 Each script under `plugins/ag/scripts/` with a `.test.ps1` beside it has its own

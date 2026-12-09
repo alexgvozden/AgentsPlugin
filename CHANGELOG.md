@@ -5,6 +5,18 @@ in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.15.1 - 2026-12-09
+
+One copy bar per page with the comment kit.
+
+- Fixed: the comment kit no longer adds a second "Copy comments" bar over a page's own Copy
+  answer. Review, ideas, research and plan pages mark their dock `data-cmt-bar` and its button
+  `data-cmt-copy`; the one Copy answer gives the page's lines, then the comments, and the dock
+  shows both. Older pages with a sticky or fixed `.dock` and a Copy button get the same.
+- Fixed: a point with its own note field (review items, idea cards, plan steps) gets no second
+  comment box; review info items get ids `info1`, `info2`.
+- Added: `plugins/ag/tests/comment-kit.test.mjs` (in headless Chrome or Edge when present).
+
 ## 1.15.0 - 2026-12-08
 
 Goal runs use Claude Code's own auto-compaction; a comment kit for HTML pages; a changelog rule.

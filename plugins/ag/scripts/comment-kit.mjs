@@ -16,11 +16,17 @@
   list items are points.
 
   Comments are kept in the browser (localStorage) until copied, so a reload loses nothing.
-  The copy holds the header (CMT_HEADER, default "Page: <title>"), then the lines of
-  CMT_EXTRA() if the page defines it (its own answers), then one line per comment:
+  The copy holds the header (CMT_HEADER, default "Page: <title>"; "" for none), then the
+  lines of CMT_EXTRA() if the page defines it (its own answers), then one line per comment:
     4.6b: <comment> (on "<first words of the point>")
-  A page with its own sticky bar marks it data-cmt-bar: its button (or [data-cmt-copy])
-  copies everything and [data-cmt-count] shows the count; else the kit adds a bar.
+  One bar per page. A page with its own answer dock marks it data-cmt-bar: its
+  [data-cmt-copy] button (else its first button) copies everything, [data-cmt-count] shows
+  the count, and the kit fires "cmt:change" on document so the page can show the comments
+  in its preview (window.CMT.lines()). An unmarked sticky or fixed .dock with a copy button
+  is used the same way. Only the kit's click handler writes the clipboard there (capture,
+  stopImmediatePropagation). With such a dock, points inside a section, article, .item or
+  .card that already has its own note field (textarea or text input) get no kit box.
+  A page with no dock gets the kit's own "Copy comments" bar.
 
   The kit goes before </body> between <!-- comment-kit --> markers and replaces an earlier
   copy, so running it twice is safe. Import injectCommentKit(html, opts) to use it from a
@@ -52,9 +58,16 @@ figcaption .cmt-chip{margin-left:4px}
 const JS = String.raw`(function(){
 if(window.__cmtKit)return;window.__cmtKit=1;
 var D=document,root=D.querySelector('[data-comment-root]')||D.querySelector('main')||D.body;
+var bar=D.querySelector('[data-cmt-bar]');
+if(!bar)bar=[].filter.call(D.querySelectorAll('.dock'),function(d){var p=getComputedStyle(d).position;
+  return (p==='fixed'||p==='sticky')&&(d.querySelector('[data-cmt-copy]')||[].some.call(d.querySelectorAll('button'),function(b){return /copy/i.test(b.textContent);}));})[0]||null;
+if(bar)bar.setAttribute('data-cmt-bar','');
+var dock=!!bar;
 var SKIP='.q,.ui,[data-nocomment],nav,pre,code,script,style,svg,.cmt-box,.cmt-bar,[data-cmt-bar],.msg';
 var HEAD='h2,h3',LEAF='li,tbody tr,[data-cid]',BLOCK='.step,figure,.frame,.phase,.box,.card,.chat,blockquote,details';
-function skipped(el){return !!(el.closest(SKIP)||el.querySelector('textarea,input,select')||el.closest('[hidden]'));}
+var OWN='section,article,.item,.card',NOTE='textarea,input[type=text],input:not([type])';
+function owned(el){if(!dock)return false;var c=el.closest(OWN);return !!(c&&c!==root&&root.contains(c)&&c.querySelector(NOTE));}
+function skipped(el){return !!(el.closest(SKIP)||el.querySelector('textarea,input,select')||el.closest('[hidden]')||owned(el));}
 var cands=[].filter.call(root.querySelectorAll(HEAD+','+LEAF+','+BLOCK),function(el){return !skipped(el);});
 var isLeaf=function(el){return el.matches(LEAF);},isHead=function(el){return el.matches(HEAD);};
 var leaves=cands.filter(function(el){return !isHead(el)&&isLeaf(el);});
@@ -100,21 +113,30 @@ pts.forEach(function(p){var el=p.el;
   ta.addEventListener('input',function(){var t=ta.value;if(t.trim())store[p.id]=t;else delete store[p.id];save();mark();grow(ta);count();});
 });
 function lines(){var out=[];pts.forEach(function(p){var v=clean(p.ta.value);if(v)out.push(p.id+': '+v+(p.label?' (on "'+p.label+'")':''));});return out;}
-function text(){var L=[window.CMT_HEADER||('Page: '+(D.title||location.pathname))];
-  if(typeof window.CMT_EXTRA==='function'){[].concat(window.CMT_EXTRA()||[]).forEach(function(l){if(l)L.push(l);});}
-  return L.concat(lines()).join('\n');}
-var bar=D.querySelector('[data-cmt-bar]'),btn,cnt,out=D.createElement('textarea');out.className='cmt-out';out.readOnly=true;out.setAttribute('aria-label','Copied text');
-if(bar){btn=bar.querySelector('[data-cmt-copy]')||bar.querySelector('button');cnt=bar.querySelector('[data-cmt-count]');bar.after(out);}
+function split(x){var L=[];[].concat(x||[]).forEach(function(s){String(s).split('\n').forEach(function(l){if(l.trim())L.push(l);});});return L;}
+function extra(){if(typeof window.CMT_EXTRA==='function')return split(window.CMT_EXTRA());
+  var pre=dock&&bar.querySelector('pre:not(.empty)');return pre?split(pre.textContent):[];}
+function text(){var H=window.CMT_HEADER;if(H==null)H='Page: '+(D.title||location.pathname);
+  var X=extra(),C=lines();if(!X.length&&!C.length)return '';return (H?[H]:[]).concat(X,C).join('\n');}
+var btn,cnt,out=D.createElement('textarea');out.className='cmt-out';out.readOnly=true;out.setAttribute('aria-label','Copied text');
+if(bar){btn=bar.querySelector('[data-cmt-copy]')||[].filter.call(bar.querySelectorAll('button'),function(b){return /copy/i.test(b.textContent);})[0]||bar.querySelector('button');cnt=bar.querySelector('[data-cmt-count]');bar.insertBefore(out,bar.firstChild);}
 else{bar=D.createElement('div');bar.className='cmt-bar';bar.setAttribute('data-cmt-bar','');cnt=D.createElement('span');btn=D.createElement('button');btn.type='button';btn.textContent='Copy comments';
   bar.appendChild(cnt);bar.appendChild(btn);D.body.appendChild(bar);root.appendChild(out);D.body.style.paddingBottom='72px';}
-var label0=btn?btn.textContent:'';
-function count(){var k=lines().length;if(cnt)cnt.textContent=k+(k===1?' comment':' comments');if(btn)btn.textContent=label0;}
-if(btn){btn.onclick=null;btn.addEventListener('click',function(e){e.preventDefault();var t=text();out.value=t;out.classList.add('show');
-  function done(){btn.textContent='Copied, paste it in the chat';}
-  function fall(){out.focus();out.select();try{if(D.execCommand('copy'))done();}catch(x){}}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();});}
+var label0=btn?btn.textContent:'',timer;
+function count(){var k=lines().length;if(cnt)cnt.textContent=k+(k===1?' comment':' comments');if(btn&&!timer)btn.textContent=label0;
+  try{D.dispatchEvent(new Event('cmt:change'));}catch(x){}}
+function say(t){var s=D.getElementById('toast');if(!dock||!s)return;s.textContent=t;s.classList.add('on');setTimeout(function(){s.classList.remove('on');},1800);}
+function flash(t,ok){btn.textContent=t;if(dock)btn.classList.toggle('done',!!ok);clearTimeout(timer);
+  timer=setTimeout(function(){timer=0;btn.textContent=label0;btn.classList.remove('done');},2200);}
+if(btn){btn.onclick=null;btn.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();var t=text();
+  if(!t){flash('Nothing to copy yet');say('Nothing answered or commented yet');return;}
+  out.value=t;if(!dock)out.classList.add('show');
+  function done(){if(dock)out.classList.remove('show');flash(dock?'Copied ✓':'Copied, paste it in the chat',1);say('Copied. Paste it in the chat.');}
+  function fall(){out.classList.add('show');out.focus();out.select();var ok=false;try{ok=D.execCommand('copy');}catch(x){}
+    if(ok)done();else{flash('Select and copy');say('Copy blocked: select the text and copy it.');}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();},true);}
+window.CMT={text:text,lines:lines,extra:extra,points:pts.map(function(p){return {id:p.id,label:p.label};})};
 count();
-window.CMT={text:text,lines:lines,points:pts.map(function(p){return {id:p.id,label:p.label};})};
 })();`;
 
 const START = '<!-- comment-kit -->';
