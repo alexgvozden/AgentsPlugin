@@ -5,6 +5,11 @@ in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.15.2 - 2026-12-09
+
+- Changed: Copy answer on review and ideas pages starts with the page's title, so the pasted
+  answers say which page they belong to (plan pages already start with "Plan: <file>").
+
 ## 1.15.1 - 2026-12-09
 
 One copy bar per page with the comment kit.

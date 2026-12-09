@@ -392,7 +392,8 @@ function answerLines() {
   return lines;
 }
 window.CMT_EXTRA = answerLines;
-if (window.CMT_HEADER == null) window.CMT_HEADER = '';
+// The copy's first line is the page's title, so the answers say which review they belong to.
+if (window.CMT_HEADER == null) window.CMT_HEADER = D.title || 'Review';
 document.addEventListener('cmt:change', () => compose());
 
 function compose() {
@@ -403,7 +404,7 @@ function compose() {
   pre.textContent = all.length ? all.join('\n') : 'Your answers collect here. Click ✓ or ✎ on each item, or pick an option.';
   pre.classList.toggle('empty', !all.length);
   $('#count').textContent = `${lines.length} of ${answerable.length} answered` + (comments.length ? ` · ${comments.length} comment${comments.length === 1 ? '' : 's'}` : '');
-  return all.join('\n');
+  return all.length ? [window.CMT_HEADER].concat(all).filter(Boolean).join('\n') : '';
 }
 
 // ---- page ----

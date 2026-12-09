@@ -437,7 +437,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const one=(t)=>String(t||'').trim().replace(/\\s*\\n+\\s*/g,' / ');
-if(window.CMT_HEADER==null)window.CMT_HEADER='';
+if(window.CMT_HEADER==null)window.CMT_HEADER=document.title||'';
 window.CMT_EXTRA=()=>compose();
 function full(){const own=compose();const c=window.CMT?window.CMT.lines():[];if(!own&&!c.length)return '';
   return [window.CMT_HEADER,own,...c].filter(Boolean).join('\\n')}

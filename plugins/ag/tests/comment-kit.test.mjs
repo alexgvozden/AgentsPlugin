@@ -160,7 +160,7 @@ test('a review page with the kit has one bar; Copy answer gives the answers, the
     assert.equal(r.kitBars, 0, width + ': no kit bar')
     assert.equal(r.own, 0, width + ': items with their own note field get no kit box')
     const want = '1 ok\n2: bigger text\n3 B\ninfo1: add the docs link (on "Links")'
-    assert.deepEqual(r.copied, [want], width + ': one clipboard write, answers then comments')
+    assert.deepEqual(r.copied, ['Kit test\n' + want], width + ': one clipboard write, the title, the answers, then the comments')
     assert.equal(r.preview, want, width + ': the dock shows the comments too')
     assert.match(r.count, /3 of 3 answered · 1 comment$/)
     assert.equal(r.label, 'Copied ✓')
@@ -203,13 +203,13 @@ test('the research page: one bar; the decision, then the comments', { skip: !exe
     document.querySelector('[data-pick="decision"][data-v="go"]').click();
     __type(__kit('value'),'good point');
     const copied=await __copy();
-    return {bars:__nbars,text:__text,kitBars:document.querySelectorAll('.cmt-bar').length,own,copied,preview:document.querySelector('#out').textContent}})()`)
+    return {bars:__nbars,text:__text,kitBars:document.querySelectorAll('.cmt-bar').length,own,copied,title:document.title,preview:document.querySelector('#out').textContent}})()`)
   assert.equal(r.bars, 1)
   assert.equal(r.kitBars, 0)
   assert.equal(r.own, 0, 'Decide has its own fields')
   const want = `${idea.id} decision go\nvalue: good point (on "How it brings value")`
-  assert.deepEqual(r.copied, [want])
-  assert.equal(r.preview, want)
+  assert.deepEqual(r.copied, [r.title + '\n' + want], 'the title first')
+  assert.equal(r.preview, r.title + '\n' + want, 'the preview is what Copy answer gives')
 })
 
 test('the ideas and plan pages: one bar, no second box on cards and steps, the plan line first', { skip: !exe && 'no Chrome or Edge' }, async () => {
@@ -220,10 +220,10 @@ test('the ideas and plan pages: one bar, no second box on cards and steps, the p
   let r = await b.evaluate(`(async()=>{${PROBE}
     __type(document.querySelector('textarea[data-note="${idea.id}"]'),'more');
     const copied=await __copy();
-    return {bars:__nbars,text:__text,boxes:document.querySelectorAll('article .cmt-box').length,copied}})()`)
+    return {bars:__nbars,text:__text,boxes:document.querySelectorAll('article .cmt-box').length,copied,title:document.title}})()`)
   assert.equal(r.bars, 1)
   assert.equal(r.boxes, 0)
-  assert.deepEqual(r.copied, [`${idea.id}: more`])
+  assert.deepEqual(r.copied, [r.title + `\n${idea.id}: more`], 'the title first')
 
   const plan = parsePlan(fs.readFileSync(path.join(root, 'skills', 'plan', 'plan.example.md'), 'utf8'), 'plan.md')
   await b.open('plan.html', injectCommentKit(renderPlan(plan, { rel: 'plans/x/plan.md', generated: '2026-11-15' })))
