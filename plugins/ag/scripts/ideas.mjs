@@ -27,10 +27,10 @@
 // <ref> is AGPL-IDEA-003, IDEA-003, IDEA-3, idea-3 or 3; another project's code is refused. Exit 0 ok, 1 check warnings with --strict, 2 bad input.
 
 import fs from 'node:fs'
-import path from 'node:path'
 import os from 'node:os'
-import { spawn, execFileSync } from 'node:child_process'
-import { pathToFileURL, fileURLToPath } from 'node:url'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { injectDictation } from './dictation.mjs'
 
 export const STATUSES = ['new', 'discussed', 'researching', 'researched', 'planned', 'parked', 'dropped']
@@ -719,24 +719,15 @@ export function renderAll(dir, { strict = false, log = console.log } = {}) {
 
 // ---------- open in the browser ----------
 
-// Windows drops the #fragment when it opens a local file, so a page with a fragment is opened
-// through a small redirect file in the temp folder.
+// Opened by open-page.mjs, at an address the browser remembers permissions for (the microphone).
 export function openTarget(dir, idea, { research = false } = {}) {
   const file = path.resolve(research && idea ? path.join(dir, idea.folder, 'research.html') : path.join(dir, 'ideas.html'))
   if (!fs.existsSync(file)) throw new InputError(`${file} does not exist; run render first${research ? ' (and the research)' : ''}`)
-  if (research || !idea) return file
-  const url = pathToFileURL(file).href + '#' + encodeURIComponent(idea.id)
-  const tmp = path.join(os.tmpdir(), 'ag-ideas')
-  fs.mkdirSync(tmp, { recursive: true })
-  const redirect = path.join(tmp, `open-${idea.id}.html`)
-  fs.writeFileSync(redirect, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${esc(url)}"><title>${esc(idea.id)}</title><script>location.replace(${JSON.stringify(url)})</script><a href="${esc(url)}">Open ${esc(idea.id)}</a>\n`)
-  return redirect
+  return research || !idea ? file : `${file}#${encodeURIComponent(idea.id)}`
 }
 
-export function launch(file) {
-  const opts = { detached: true, stdio: 'ignore' }
-  if (process.platform === 'win32') spawn('cmd.exe', ['/d', '/s', '/c', `start "" "${file}"`], { ...opts, windowsVerbatimArguments: true }).unref()
-  else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [file], opts).unref()
+export function launch(target) {
+  execFileSync(process.execPath, [fileURLToPath(new URL('./open-page.mjs', import.meta.url)), target], { stdio: 'ignore', windowsHide: true })
 }
 
 // ---------- command line ----------

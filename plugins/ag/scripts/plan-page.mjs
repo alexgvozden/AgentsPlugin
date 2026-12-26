@@ -24,10 +24,10 @@
 // The page is never written by hand. Exit 0 ok, 1 check warnings with --strict, 2 bad input.
 
 import fs from 'node:fs'
-import path from 'node:path'
 import os from 'node:os'
+import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { pathToFileURL, fileURLToPath } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { ANSWER_JS, CSS, esc, launch, page, slugify, today } from './ideas.mjs'
 import { mermaidSvg } from './mermaid-svg.mjs'
 
@@ -707,12 +707,7 @@ export function openTarget(file, ref) {
   const plan = loadPlan(file)
   const known = refsOf(plan).find((r) => r.toLowerCase() === String(ref).toLowerCase())
   if (!known) throw new InputError(`${ref} is not a step, phase, section or question of this plan (see: refs)`)
-  const url = pathToFileURL(html).href + '#' + anchor(known)
-  const tmp = path.join(os.tmpdir(), 'ag-plan')
-  fs.mkdirSync(tmp, { recursive: true })
-  const redirect = path.join(tmp, `open-${anchor(known)}.html`)
-  fs.writeFileSync(redirect, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${esc(url)}"><title>${esc(known)}</title><script>location.replace(${JSON.stringify(url)})</script><a href="${esc(url)}">Open ${esc(known)}</a>\n`)
-  return redirect
+  return `${html}#${anchor(known)}`
 }
 
 const HELP = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(1, 26).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')

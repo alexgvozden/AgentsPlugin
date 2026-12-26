@@ -173,8 +173,7 @@ test('render, open at a ref and record from the command line', () => {
   const log = []
   assert.equal(main(['render', file, '--strict'], (x) => log.push(x)), 0)
   assert.ok(fs.existsSync(path.join(dir, 'plan.html')))
-  const redirect = openTarget(file, '1.2')
-  assert.match(fs.readFileSync(redirect, 'utf8'), /plan\.html#r-1\.2/)
+  assert.match(openTarget(file, '1.2'), /plan\.html#r-1\.2$/)
   assert.throws(() => openTarget(file, '9.9'), /not a step/)
   const answers = path.join(dir, 'a.txt')
   fs.writeFileSync(answers, 'Q2 A\n1.1: use uuid\nwhat?\n')

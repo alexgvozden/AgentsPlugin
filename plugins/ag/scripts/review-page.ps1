@@ -52,7 +52,7 @@
     Images are embedded, so the page stands alone (and reads on a phone), unless
     -Link is given or they total over 25 MB; then they are linked: by a path
     relative to the page with -Link (for a page committed next to its images, like
-    design/<folder>/review.html), else by file URL. Local HTML files in links and
+    design/<folder>/review.html), else by an address on this computer. Local HTML files in links and
     "app" are linked the same way.
     -Out defaults to <temp>/ag-review/<yyyyMMdd-HHmmss>-<slug>.html, outside the
     project, so git status stays clean.
@@ -270,6 +270,14 @@ if ($note) { $notes += 'Images linked, not embedded' }
 if ($notes.Count -gt 0) { $doc.notes = [object[]]$notes }
 
 function FileUrl([string]$Full) { ([System.Uri]$Full).AbsoluteUri }
+# Pages open through open-page.mjs, at an address the browser remembers permissions for (the microphone); a page there
+# can't show or link files, so they get such an address too. Without node, all of it stays files.
+$opener = Join-Path $PSScriptRoot 'open-page.mjs'
+$served = (-not $NoOpen) -and (Test-Path -LiteralPath $opener) -and [bool](Get-Command node -ErrorAction SilentlyContinue)
+function LocalUrl([string]$Full) {
+    if ($served) { $url = & node $opener --no-open $Full; if ($LASTEXITCODE -eq 0 -and $url) { return [string]$url } }
+    FileUrl $Full
+}
 function RelUrl([string]$Full) {
     $base = New-Object System.Uri (($outDir.TrimEnd('\', '/')) + [System.IO.Path]::DirectorySeparatorChar)
     $base.MakeRelativeUri((New-Object System.Uri $Full)).ToString()
@@ -279,11 +287,11 @@ function RelUrl([string]$Full) {
 $json = ($doc | ConvertTo-Json -Depth 30 -Compress).Replace('</', '<\/').Replace('<!--', '<' + [char]92 + 'u0021--')
 foreach ($img in $images) {
     $src = if ($embed) { 'data:' + $ImageTypes[$img.Ext] + ';base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($img.Full)) }
-           elseif ($Link) { RelUrl $img.Full } else { FileUrl $img.Full }
+           elseif ($Link) { RelUrl $img.Full } else { LocalUrl $img.Full }
     $json = $json.Replace($img.Token, $src)
 }
 foreach ($f in $files) {
-    $json = $json.Replace($f.Token, $(if ($Link) { RelUrl $f.Full } else { FileUrl $f.Full }) + $f.Hash)
+    $json = $json.Replace($f.Token, $(if ($Link) { RelUrl $f.Full } else { LocalUrl $f.Full }) + $f.Hash)
 }
 
 $html = [System.IO.File]::ReadAllText($Template)
@@ -296,6 +304,10 @@ if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path 
 [System.IO.File]::WriteAllText($Out, $html, (New-Object System.Text.UTF8Encoding $false))
 
 function Open-Target([string]$Target) {
+    if ($served -and (Test-Path -LiteralPath $Target)) {
+        & node $opener $Target | Out-Null
+        if ($LASTEXITCODE -eq 0) { return }
+    }
     if ($IsMacOS) { & open $Target }
     elseif ($IsLinux) { & xdg-open $Target 2>$null }
     else { Start-Process $Target }

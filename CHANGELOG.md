@@ -5,6 +5,16 @@ in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.16.1 - 2026-12-26
+
+The browser asks for the microphone once.
+
+- Fixed: Chrome asked for the microphone at every press of the dictation button, because it forgets
+  a permission given to a page opened as a file. Review, plan and ideas pages now open at a lasting
+  address on your computer, `http://localhost:47610/...`. The new `scripts/open-page.mjs` does it for
+  any page; it answers this computer only, for pages you opened, and ends after a day without use.
+  Without node, pages open as files, as before.
+
 ## 1.16.0 - 2026-12-26
 
 Speak into the text fields of review pages.

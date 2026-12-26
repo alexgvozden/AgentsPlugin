@@ -759,8 +759,11 @@ them.
 You can also speak your notes. Click into a text field and press the microphone in
 it, or Alt+M; the words show as you speak, and it goes on while you scroll or look
 at a picture. Press it again to stop. It uses the browser's own speech recognition,
-so it works in Chrome, Edge and Safari, asks for the microphone, and may send the
-sound to the browser maker's speech service. Plan, ideas and research pages and
+so it works in Chrome, Edge and Safari and may send the sound to the browser
+maker's speech service. It asks for the microphone once: pages open at a lasting
+address on your computer (`http://localhost:47610/...`, from
+`plugins/ag/scripts/open-page.mjs`), because a browser forgets a permission given
+to a file. Plan, ideas and research pages and
 every page with the comment kit have it too. For any other page:
 `node plugins/ag/scripts/dictation.mjs <page.html>`.
 
@@ -842,6 +845,7 @@ claude plugin test plugins/ag          # the band and pane model (hooks/*.test.t
 node --test plugins/ag/tests/skills.test.mjs   # the goal skills' runner text
 node --test plugins/ag/tests/ideas.test.mjs    # the ideas script and skills
 node --test plugins/ag/tests/comment-kit.test.mjs   # one copy bar per page, and dictation (headless Chrome or Edge; skipped without)
+node --test plugins/ag/tests/open-page.test.mjs     # pages at an address on this computer, and nothing else given out
 ```
 
 Each script under `plugins/ag/scripts/` with a `.test.ps1` beside it has its own

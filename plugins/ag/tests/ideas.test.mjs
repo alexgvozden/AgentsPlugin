@@ -241,8 +241,7 @@ test('the command line: add, record, render, link, open, resolve', () => {
   assert.equal(list.ideas[0].status, 'researched')
 
   assert.equal(main(['open', '--dir', ideas, '--id', '1', '--no-open'], log), 0)
-  const redirect = out.at(-1)
-  assert.match(fs.readFileSync(redirect, 'utf8'), /ideas\.html#AGPL-IDEA-001/)
+  assert.match(out.at(-1), /ideas\.html#AGPL-IDEA-001$/)
   assert.equal(main(['open', '--dir', ideas, '--id', '1', '--research', '--no-open'], log), 0)
   assert.ok(out.at(-1).endsWith('research.html'))
 
