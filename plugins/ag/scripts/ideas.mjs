@@ -31,6 +31,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { spawn, execFileSync } from 'node:child_process'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { injectDictation } from './dictation.mjs'
 
 export const STATUSES = ['new', 'discussed', 'researching', 'researched', 'planned', 'parked', 'dropped']
 export const KINDS = ['extension', 'new']
@@ -457,7 +458,7 @@ $('#copy').addEventListener('click',async()=>{if(window.CMT)return;const text=fu
 $('#clear').addEventListener('click',()=>{S={};save();paint();toast('Answers cleared')});
 `
 
-export const page = ({ title, body, script, lang = 'en-GB', generator = 'ag ideas 1' }) => `<!doctype html>
+export const page = ({ title, body, script, lang = 'en-GB', generator = 'ag ideas 1' }) => injectDictation(`<!doctype html>
 <html lang="${esc(lang)}">
 <head>
 <meta charset="utf-8">
@@ -477,7 +478,7 @@ ${script}
 </script>
 </body>
 </html>
-`
+`)
 
 const ul = (items, fmt = (x) => md(x.text)) => {
   const l = list(items).map(asItem)

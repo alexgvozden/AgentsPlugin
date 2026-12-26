@@ -1,4 +1,5 @@
-// Checks on scripts/comment-kit.mjs: one copy bar per page, and the order of the copied lines.
+// Checks on scripts/comment-kit.mjs: one copy bar per page, and the order of the copied lines; and on
+// scripts/dictation.mjs: speaking into a page's fields.
 // Run: node --test plugins/ag/tests
 // The page checks run in headless Chrome or Edge over the DevTools protocol (no packages);
 // without a browser they are skipped. CHROME_PATH picks the browser.
@@ -11,6 +12,7 @@ import path from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { injectCommentKit } from '../scripts/comment-kit.mjs'
+import { injectDictation } from '../scripts/dictation.mjs'
 import { addIdea, emptyList, renderIdeas, renderResearch } from '../scripts/ideas.mjs'
 import { parsePlan, renderPlan } from '../scripts/plan-page.mjs'
 
@@ -58,6 +60,8 @@ test('the review, ideas, research and plan pages mark their dock as the one bar'
   for (const [name, html] of Object.entries(pages)) {
     const withKit = injectCommentKit(html)
     assert.equal(count(withKit, /class="dock" data-cmt-bar/g), 1, name + ': one marked dock')
+    assert.equal(count(withKit, /<!-- dictation -->/g), 1, name + ': dictation once')
+    if (name !== 'review') assert.equal(count(html, /<!-- dictation -->/g), 1, name + ': dictation without the kit too')
     assert.equal(count(withKit, /id="copy"[^>]*data-cmt-copy/g), 1, name + ': the copy button is marked')
     assert.match(withKit, /window\.CMT_EXTRA\s*=/, name + ': the page gives its own lines')
     assert.match(withKit, /if ?\(window\.CMT\) ?return/, name + ': the page leaves the copy to the kit')
@@ -109,6 +113,8 @@ async function launch(exe) {
     const file = path.join(work, name)
     fs.writeFileSync(file, html)
     const url = pathToFileURL(file).href
+    // A headless window has no focus, and then a page gets no focus events.
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true })
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 })
     const load = async () => {
       for (let i = 0; i < 200; i++) {
@@ -238,6 +244,58 @@ test('the ideas and plan pages: one bar, no second box on cards and steps, the p
   assert.equal(r.copied.length, 1)
   assert.deepEqual(lines.slice(0, 2), ['Plan: plans/x/plan.md', 'PLAN ok'])
   if (r.first) assert.match(lines[2], new RegExp('^' + r.first.replace(/[.+]/g, '\\$&') + ': intro note'))
+})
+
+// Stands in for the browser's speech recognition: __say(words, final) speaks, __end() ends the run.
+const SPEECH = `<script>window.__runs=[];window.SpeechRecognition=class{constructor(){this.res=[];__runs.push(this)}
+start(){this.going=true}stop(){this.end()}abort(){this.end()}end(){if(this.going){this.going=false;this.onend&&this.onend()}}
+say(t,final){const at=this.res.length&&!this.res.at(-1).isFinal?this.res.length-1:this.res.length;this.res[at]=Object.assign([{transcript:t}],{isFinal:!!final});this.onresult({results:this.res})}
+fail(error){this.onerror({error});this.end()}};
+window.__say=(t,f)=>__runs.at(-1).say(t,f);</script>`
+
+test('dictation: the words show in the field you are in, are kept as typed ones, and stop with the field', { skip: !exe && 'no Chrome or Edge' }, async () => {
+  const b = await getBrowser()
+  await b.open('dictate.html', injectCommentKit(reviewPage(REVIEW).replace('<head>', '<head>' + SPEECH)))
+  const r = await b.evaluate(`(async()=>{${PROBE}
+    const mic=()=>document.querySelector('.dct'),wait=(ms)=>new Promise((r)=>setTimeout(r,ms)),o={};
+    o.before=!mic();
+    const f=document.querySelector('#i2 .ans textarea');f.focus();
+    o.shown=!mic().hidden;o.label=mic().getAttribute('aria-label');
+    const a=f.getBoundingClientRect(),m=mic().getBoundingClientRect();o.inside=m.right<=a.right&&m.left>a.left&&m.top>=a.top&&m.bottom<=a.bottom;
+    mic().click();o.on=mic().getAttribute('aria-pressed');o.lang=__runs[0].lang;
+    __say('make it',false);o.live=f.value;
+    __say('make the title bigger',true);__say(' and the picture',true);o.first=f.value;
+    __runs.at(-1).end();o.goesOn=__runs.length===2&&__runs[1].going;
+    __say('please',true);o.second=f.value;
+    f.setSelectionRange(0,0);__type(f,'Yes. '+f.value);f.setSelectionRange(5,5);f.dispatchEvent(new Event('input',{bubbles:true}));
+    __say('really',true);o.typed=f.value;
+    const g=document.querySelector('#i1 .ans textarea');g.focus();o.stopped=!__runs.some((x)=>x.going);o.off=mic().getAttribute('aria-pressed');
+    mic().click();__runs.at(-1).fail('not-allowed');o.tip=document.querySelector('.dct-tip').textContent;o.offAgain=mic().getAttribute('aria-pressed');
+    g.blur();await wait(250);o.hidden=mic().hidden;
+    o.copied=await __copy();return o})()`)
+  assert.ok(r.before && r.shown && r.inside, 'the microphone shows inside the field with the focus only')
+  assert.equal(r.label, 'Dictate (Alt+M)')
+  assert.equal(r.on, 'true')
+  assert.match(r.lang, /^en/)
+  assert.equal(r.live, 'Make it', 'words show while speaking')
+  assert.equal(r.first, 'Make the title bigger and the picture')
+  assert.ok(r.goesOn, 'goes on when the browser ends a run by itself')
+  assert.equal(r.second, 'Make the title bigger and the picture please')
+  assert.equal(r.typed, 'Yes. Really Make the title bigger and the picture please', 'typed text stays; new words go in at the cursor')
+  assert.ok(r.stopped && r.off === 'false', 'another field ends the run')
+  assert.match(r.tip, /microphone is blocked/)
+  assert.equal(r.offAgain, 'false')
+  assert.ok(r.hidden, 'gone when no field has the focus')
+  assert.deepEqual(r.copied, ['Kit test\n2: Yes. Really Make the title bigger and the picture please'], 'Copy answer has the words')
+})
+
+test('dictation: one copy however often it runs; none where the browser has no speech recognition', { skip: !exe && 'no Chrome or Edge' }, async () => {
+  const plain = '<!doctype html><html lang="en"><head><title>P</title></head><body><textarea></textarea></body></html>'
+  assert.equal(count(injectDictation(injectDictation(plain)), /<!-- dictation -->/g), 1)
+  const b = await getBrowser()
+  const none = '<script>window.CMT={};window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined</script>'
+  await b.open('no-speech.html', injectDictation(plain.replace('<head>', '<head>' + none)))
+  assert.equal(await b.evaluate(`document.querySelector('textarea').focus();!document.querySelector('.dct')`), true)
 })
 
 test('a page with no dock keeps the kit\'s own bar', { skip: !exe && 'no Chrome or Edge' }, async () => {

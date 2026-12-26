@@ -30,10 +30,12 @@
 
   The kit goes before </body> between <!-- comment-kit --> markers and replaces an earlier
   copy, so running it twice is safe. Import injectCommentKit(html, opts) to use it from a
-  build script. No outside scripts or fonts.
+  build script. No outside scripts or fonts. The page's text fields can be spoken into as well
+  (dictation.mjs, put in by the same call).
 */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { injectDictation } from './dictation.mjs';
 
 const CSS = `
 .cmt-chip{font:600 11px/1.6 system-ui,"Segoe UI",sans-serif;color:#5a6b86;background:#fff;border:1px solid #d9dee8;border-radius:999px;padding:0 7px;margin-left:6px;cursor:pointer;vertical-align:middle;white-space:nowrap;letter-spacing:0;text-transform:none}
@@ -142,8 +144,12 @@ count();
 const START = '<!-- comment-kit -->';
 const END = '<!-- /comment-kit -->';
 
-/** Returns html with the kit before </body>, replacing an earlier copy. */
+/** Returns html with the kit and dictation before </body>, replacing earlier copies. */
 export function injectCommentKit(html, opts = {}) {
+  return injectDictation(withKit(html, opts));
+}
+
+function withKit(html, opts) {
   const cfg = [];
   if (opts.header) cfg.push(`window.CMT_HEADER=window.CMT_HEADER||${JSON.stringify(opts.header)};`);
   if (opts.key) cfg.push(`window.CMT_KEY=window.CMT_KEY||${JSON.stringify(opts.key)};`);

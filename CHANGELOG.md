@@ -5,6 +5,17 @@ in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.16.0 - 2026-12-26
+
+Speak into the text fields of review pages.
+
+- Added: dictation. Every text field on review, plan, ideas and research pages, and on every page
+  with the comment kit, can be spoken into with the browser's own speech recognition: a microphone
+  shows in the field you are in, Alt+M starts and stops it, and words show as you speak. In Chrome,
+  Edge and Safari; the browser may send the sound to its maker's speech service. For any other page:
+  `node plugins/ag/scripts/dictation.mjs <page.html>`. The rules ask for it on every page with a
+  text field.
+
 ## 1.15.2 - 2026-12-09
 
 - Changed: Copy answer on review and ideas pages starts with the page's title, so the pasted

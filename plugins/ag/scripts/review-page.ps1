@@ -289,6 +289,9 @@ foreach ($f in $files) {
 $html = [System.IO.File]::ReadAllText($Template)
 if (-not $html.Contains('/*REVIEW_DATA*/')) { Fail "no /*REVIEW_DATA*/ in the template: $Template" }
 $html = $html.Replace('/*REVIEW_DATA*/', $json)
+# Speaking into the note fields: templates/dictation.js, as scripts/dictation.mjs puts it into other pages.
+$dictation = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent (Split-Path -Parent $Template)) 'dictation.js')).Trim()
+$html = $html.Insert($html.LastIndexOf('</body>'), "<!-- dictation -->`n<script>`n$dictation`n</script>`n<!-- /dictation -->`n")
 if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
 [System.IO.File]::WriteAllText($Out, $html, (New-Object System.Text.UTF8Encoding $false))
 

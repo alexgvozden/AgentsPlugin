@@ -17,6 +17,7 @@ import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readCodebook } from './lib.mjs';
+import { injectDictation } from '../../../scripts/dictation.mjs';
 
 const HELP = `render-report.mjs — report.json + tally.json → one interactive HTML presentation
 
@@ -849,7 +850,7 @@ ${slides.map((s) => `<section class="slide ${s.cls}" id="${esc(s.id)}" data-tab=
 `;
 
 fs.mkdirSync(path.dirname(path.resolve(opt.out)), { recursive: true });
-fs.writeFileSync(opt.out, html);
+fs.writeFileSync(opt.out, injectDictation(html));
 for (const w of warnings) console.warn(`warn: ${w}`);
 console.log(`${slides.length} slides, ${warnings.length} warning${warnings.length === 1 ? '' : 's'} → ${path.resolve(opt.out)}`);
 if (opt.strict && warnings.length) process.exit(1);

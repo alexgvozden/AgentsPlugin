@@ -756,6 +756,14 @@ optional `: note` after it. You can still just type "1 ok, 2: the heading is too
 long" in the chat. Answers stay in the browser (localStorage), so a reload keeps
 them.
 
+You can also speak your notes. Click into a text field and press the microphone in
+it, or Alt+M; the words show as you speak, and it goes on while you scroll or look
+at a picture. Press it again to stop. It uses the browser's own speech recognition,
+so it works in Chrome, Edge and Safari, asks for the microphone, and may send the
+sound to the browser maker's speech service. Plan, ideas and research pages and
+every page with the comment kit have it too. For any other page:
+`node plugins/ag/scripts/dictation.mjs <page.html>`.
+
 | Before and after | The image viewer |
 | --- | --- |
 | ![Before and after slider](docs/review-samples/screens/compare.png) | ![Full-screen image viewer](docs/review-samples/screens/viewer.png) |
@@ -833,7 +841,7 @@ Run both before a release:
 claude plugin test plugins/ag          # the band and pane model (hooks/*.test.ts)
 node --test plugins/ag/tests/skills.test.mjs   # the goal skills' runner text
 node --test plugins/ag/tests/ideas.test.mjs    # the ideas script and skills
-node --test plugins/ag/tests/comment-kit.test.mjs   # one copy bar per page (headless Chrome or Edge; skipped without)
+node --test plugins/ag/tests/comment-kit.test.mjs   # one copy bar per page, and dictation (headless Chrome or Edge; skipped without)
 ```
 
 Each script under `plugins/ag/scripts/` with a `.test.ps1` beside it has its own

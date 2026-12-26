@@ -54,6 +54,7 @@ try {
     Assert ($r.Out -match [regex]::Escape("review: $out1") -and $r.Out -match '1\. Hub & jobs, 1440' -and $r.Out -match '2\. company-390.png') 'prints the path and numbered items' $r.Out
     Assert ($r.Out -match 'not opened') '-NoOpen opens nothing' $r.Out
     $count = { param($s, $p) ([regex]::Matches($s, $p)).Count }
+    Assert ((& $count $h '<!-- dictation -->') -eq 1 -and $h.Contains('SpeechRecognition') -and $h.IndexOf('<!-- dictation -->') -lt $h.LastIndexOf('</body>')) 'the note fields can be spoken into'
     Assert ((& $count $h 'data-cmt-bar') -eq 1 -and (& $count $h 'id="copy"[^>]*data-cmt-copy') -eq 1 -and $h.Contains('window.CMT_EXTRA = answerLines')) 'the dock is the one bar for the comment kit; Copy answer is its button'
 
     # With the comment kit added (twice: safe), the page keeps one bar: the kit uses the dock.
