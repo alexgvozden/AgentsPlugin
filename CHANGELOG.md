@@ -5,6 +5,10 @@ in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+- Changed: `rules/CLAUDE.global.md` names the main thread, development and browser-test models
+  without a version (Opus, Sonnet), since the `opus` and `sonnet` aliases it tells you to pass
+  pick the current generation. The pinned planner subagents keep their explicit model ids.
+
 ## 1.16.1 - 2026-12-26
 
 The browser asks for the microphone once.
